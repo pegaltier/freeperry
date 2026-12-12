@@ -1,0 +1,31 @@
+{
+  "name": "freeperry",
+  "version": "0.1.0",
+  "description": "Freehand in TypeScript: an agent harness that leaves the decisions to the model, with a terminal UI built on PerryTS (perry/tui).",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "freeperry": "./dist/cli.js",
+    "freep": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/postbuild.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-reporter=spec \"test/*.test.ts\"",
+    "start": "node src/cli.ts",
+    "build:native": "perry compile src/main.ts -o dist/freeperry"
+  },
+  "devDependencies": {
+    "@perryts/perry": "^0.5.1665",
+    "@types/node": "^26.0.0",
+    "typescript": "^7.0.2"
+  }
+}

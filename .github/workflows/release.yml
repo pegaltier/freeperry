@@ -1,0 +1,81 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    name: linux-${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@v4
+      # Build with the repository Dockerfile and extract the binary from the build stage
+      - name: Build with Dockerfile
+        run: |
+          docker build --target build -t freeperry-build .
+          id=$(docker create freeperry-build)
+          mkdir -p out
+          docker cp "$id:/app/dist/freeperry" out/freeperry
+          docker rm "$id"
+          chmod +x out/freeperry
+          mv out/freeperry "freeperry-linux-${{ matrix.arch }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: freeperry-linux-${{ matrix.arch }}
+          path: freeperry-linux-${{ matrix.arch }}
+
+  native:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macos-arm64, runner: macos-15, ext: "" }
+          - { name: macos-x64, runner: macos-15-intel, ext: "" }
+          - { name: windows-x64, runner: windows-2022, ext: ".exe" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm ci
+      - name: Build native binary
+        shell: bash
+        run: npx perry compile src/main.ts -o "dist/freeperry${{ matrix.ext }}"
+      - name: Rename binary
+        shell: bash
+        run: mv "dist/freeperry${{ matrix.ext }}" "freeperry-${{ matrix.name }}${{ matrix.ext }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: freeperry-${{ matrix.name }}
+          path: freeperry-${{ matrix.name }}${{ matrix.ext }}
+
+  release:
+    needs: [linux, native]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Checksums
+        working-directory: artifacts
+        run: sha256sum freeperry-* > SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: artifacts/*
