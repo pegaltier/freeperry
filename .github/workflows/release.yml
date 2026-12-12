@@ -35,36 +35,10 @@ jobs:
           name: freeperry-linux-${{ matrix.arch }}
           path: freeperry-linux-${{ matrix.arch }}
 
-  native:
-    name: ${{ matrix.name }}
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: macos-arm64, runner: macos-15, ext: "" }
-          - { name: macos-x64, runner: macos-15-intel, ext: "" }
-          - { name: windows-x64, runner: windows-2022, ext: ".exe" }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Install dependencies
-        run: npm ci
-      - name: Build native binary
-        shell: bash
-        run: npx perry compile src/main.ts -o "dist/freeperry${{ matrix.ext }}"
-      - name: Rename binary
-        shell: bash
-        run: mv "dist/freeperry${{ matrix.ext }}" "freeperry-${{ matrix.name }}${{ matrix.ext }}"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: freeperry-${{ matrix.name }}
-          path: freeperry-${{ matrix.name }}${{ matrix.ext }}
-
+  # Native macOS/Windows builds are paused until Perry publishes the fix:
+  # https://github.com/PerryTS/perry/commit/8b524b7e0b2b95e376b5e6faf40ca0e57cb9ea9c
   release:
-    needs: [linux, native]
+    needs: [linux]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     steps:
