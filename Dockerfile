@@ -6,7 +6,7 @@
 FROM node:24-bookworm-slim AS build
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends clang ca-certificates \
+    && apt-get install -y --no-install-recommends clang-19 gcc ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -15,7 +15,7 @@ COPY package.json package-lock.json ./
 RUN npm ci && npx perry --version
 
 COPY src ./src
-RUN npm run build:native
+RUN mkdir -p dist && PERRY_LLVM_CLANG=/usr/bin/clang-19 npm run build:native
 
 # ---- runtime: the native executable only, no node runtime
 FROM debian:bookworm-slim AS runtime
